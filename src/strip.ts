@@ -1,7 +1,8 @@
 import {
   bounds, finite, identifier, integer, maxRows, object, sequence, strict, unique, InputError,
 } from './contract.js';
-import type { Camera, CameraScan, SensorRow, Setup, Strip, TruthMark } from './contract.js';
+import type { Camera, CameraScan, SensorRow, Setup, Strip, TruthMark, MaterialOrigin } from './contract.js';
+import { readOrigin } from './provenance.js';
 
 const largestTick = 1_000_000_000_000;
 
@@ -63,7 +64,7 @@ export function setupReference(input: unknown): string {
 
 export function readStrip(input: unknown, setup: Setup): Strip {
   const data = object(input, 'strip');
-  strict(data, 'strip', ['id', 'setup', 'firstTick', 'rows', 'scans', 'truth']);
+  strict(data, 'strip', ['id', 'setup', 'firstTick', 'rows', 'scans', 'truth', 'origin']);
   if (data.setup !== setup.id) {
     throw new InputError('strip.setup', '片段与标定不匹配');
   }
@@ -82,5 +83,10 @@ export function readStrip(input: unknown, setup: Setup): Strip {
     mark => mark.id,
     'strip.truth',
   ).sort((a, b) => a.id.localeCompare(b.id, 'en'));
-  return { id: identifier(data.id, 'strip.id'), setup: setup.id, firstTick, rows, scans, truth };
+  const preliminary: Strip = {
+    id: identifier(data.id, 'strip.id'), setup: setup.id, firstTick, rows, scans, truth,
+  };
+  const origin: MaterialOrigin | undefined =
+    data.origin === undefined ? undefined : readOrigin(data.origin, preliminary, setup);
+  return origin ? { ...preliminary, origin } : preliminary;
 }

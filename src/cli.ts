@@ -72,6 +72,36 @@ const commands: Record<string, Command> = {
     description: '浏览指定标定的报告目录第一页',
     run: (store, [id]) => store.list(id, undefined, 20),
   },
+  freeze: {
+    arguments: ['request.json'],
+    description: '用登记过来源的空白试条冻结分层阈值配置档',
+    run: (store, [file]) => store.freezeProfile(read(file)),
+  },
+  profile: {
+    arguments: ['profile-id'],
+    description: '读取冻结的阈值配置档及各层样本量与留出误报',
+    run: (store, [id]) => store.profileInfo(id),
+  },
+  validate: {
+    arguments: ['request.json'],
+    description: '用冻结配置档检定有标注试条，阈值不被标注或未匹配区域改变',
+    run: (store, [file]) => store.validate(read(file)),
+  },
+  validation: {
+    arguments: ['validation-id'],
+    description: '读取检定报告及每格使用的配置档版本',
+    run: (store, [id]) => store.validationReport(id),
+  },
+  replayValidation: {
+    arguments: ['validation-id'],
+    description: '重放检定并核对报告指纹与冻结配置档',
+    run: (store, [id]) => store.replayValidation(id),
+  },
+  reviewThresholds: {
+    arguments: ['request.json'],
+    description: '换标定后复核原阈值的样本支持、留出误报与缺陷保留',
+    run: (store, [file]) => store.reviewThresholds(read(file)),
+  },
 };
 
 function help() {

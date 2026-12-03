@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { InputError, object, parseJson, strict } from './contract.js';
 import { Conflict, IntegrityFailure, Missing, InspectionStore } from './store.js';
+import { ProvenanceError } from './provenance.js';
 
 const largestBody = 12 * 1024 * 1024;
 
@@ -114,6 +115,18 @@ async function handle(store: InspectionStore, request: IncomingMessage, response
         output(response, run.created ? 201 : 200, run);
         return;
       }
+      case 'profiles': {
+        requireMethod(request, response, 'POST');
+        const result = store.freezeProfile(await readBody(request));
+        output(response, result.created ? 201 : 200, result);
+        return;
+      }
+      case 'validations': {
+        requireMethod(request, response, 'POST');
+        const result = store.validate(await readBody(request));
+        output(response, result.created ? 201 : 200, result);
+        return;
+      }
     }
   }
   if (parts.length === 2 && resource === 'setups' && id) {
@@ -128,10 +141,40 @@ async function handle(store: InspectionStore, request: IncomingMessage, response
     output(response, 200, store.list(id, query.get('after') ?? undefined, queryNumber(query, 'limit', 20)));
     return;
   }
+  if (parts.length === 3 && resource === 'setups' && id && action === 'profiles') {
+    requireMethod(request, response, 'GET');
+    queryArgs(query, []);
+    output(response, 200, store.listProfiles(id));
+    return;
+  }
   if (parts.length === 2 && resource === 'runs' && id) {
     requireMethod(request, response, 'GET');
     queryArgs(query, []);
     output(response, 200, store.report(id));
+    return;
+  }
+  if (parts.length === 2 && resource === 'profiles' && id) {
+    requireMethod(request, response, 'GET');
+    queryArgs(query, []);
+    output(response, 200, store.profileInfo(id));
+    return;
+  }
+  if (parts.length === 2 && resource === 'validations' && id) {
+    requireMethod(request, response, 'GET');
+    queryArgs(query, []);
+    output(response, 200, store.validationReport(id));
+    return;
+  }
+  if (parts.length === 3 && resource === 'validations' && id && action === 'replay') {
+    requireMethod(request, response, 'GET');
+    queryArgs(query, []);
+    output(response, 200, store.replayValidation(id));
+    return;
+  }
+  if (parts.length === 1 && resource === 'threshold-reviews') {
+    requireMethod(request, response, 'POST');
+    queryArgs(query, []);
+    output(response, 200, store.reviewThresholds(await readBody(request)));
     return;
   }
   if (parts.length === 3 && resource === 'runs' && id) {
@@ -177,6 +220,7 @@ function statusOf(error: unknown): number {
   if (error instanceof InputError) return 400;
   if (error instanceof Missing) return 404;
   if (error instanceof Conflict) return 409;
+  if (error instanceof ProvenanceError) return 409;
   if (typeof error === 'object' && error !== null && 'errcode' in error) {
     if (error.errcode === 5 || error.errcode === 6) return 503;
   }

@@ -71,6 +71,19 @@ export interface TruthMark {
   minimumOverlap: number;
 }
 
+export interface PhysicalExtent {
+  x: [number, number];
+  y: [number, number];
+  firstTick: number;
+  stride: number;
+}
+
+export interface MaterialOrigin {
+  acquisitionId: string;
+  segment: string;
+  extent: PhysicalExtent;
+}
+
 export interface Strip {
   id: string;
   setup: string;
@@ -78,6 +91,7 @@ export interface Strip {
   rows: number;
   scans: CameraScan[];
   truth: TruthMark[];
+  origin?: MaterialOrigin;
 }
 
 export class InputError extends Error {

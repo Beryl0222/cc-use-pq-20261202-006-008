@@ -5,6 +5,7 @@ import { registerScan } from './projection.js';
 import { fuse } from './fusion.js';
 import { residual } from './background.js';
 import { response } from './response.js';
+import type { Response as FilterResponse } from './response.js';
 import { labelRegions } from './regions.js';
 import { measure } from './metrics.js';
 import { point, summarize, Reason } from './field.js';
@@ -73,8 +74,10 @@ export function inspect(setup: Setup, strip: Strip) {
   stages.set('consensus', { field: fusion.consensus, unit: 'intensity' });
   stages.set('background', { field: difference.base, unit: 'intensity', peers: difference.peerCounts });
   stages.set('residual', { field: difference.value, unit: 'residual', peers: difference.peerCounts });
+  const responseObjects: FilterResponse[] = [];
   const responses = setup.filters.map(filter => {
     const result = response(difference.value, filter);
+    responseObjects.push(result);
     stages.set('response:' + filter.name, { field: result.field, unit: 'residual', score: result.standardized });
     const regions = labelRegions(result);
     return {
@@ -100,7 +103,7 @@ export function inspect(setup: Setup, strip: Strip) {
     stages: [...stages].map(([name, entry]) => ({ name, ...summarize(entry.field) })),
     responses,
   };
-  return { report, stages };
+  return { report, stages, responseObjects };
 }
 
 export type Inspection = ReturnType<typeof inspect>;
